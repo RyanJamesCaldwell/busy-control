@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   APPLICATION,
+  clearDisplay,
   parseSeconds,
   parseText,
   playSound,
@@ -71,10 +72,14 @@ describe("send content", () => {
     expect(bar.calls().findIndex((call) => call.startsWith("DELETE assets"))).toBeLessThan(
       bar.calls().findIndex((call) => call.startsWith("POST assets")),
     );
+    expect(bar.calls().some((call) => call.startsWith("DELETE display"))).toBe(false);
   });
 
-  it("does not fail when there is no sound to stop", async () => {
+  it("reports when there is nothing to stop or clear, and when another app blocks the clear", async () => {
     await expect(stopSound(bar.api())).resolves.toBe(false);
+    await expect(clearDisplay(bar.api())).resolves.toBe(false);
+    bar.on("DELETE display/draw", { status: 409, body: { error: "Display is held" } });
+    await expect(clearDisplay(bar.api())).rejects.toMatchObject({ kind: "conflict" });
   });
 });
 
@@ -121,6 +126,32 @@ describe("conversion", () => {
     ]);
     expect(extractWaveSamples(wave)).toEqual(Buffer.from([1, 2, 3, 4]));
     expect(() => extractWaveSamples(Buffer.from("not a wave file"))).toThrow();
+  });
+
+  it.runIf(process.platform === "darwin")("converts a short sound and rejects a long one", async () => {
+    const wave = (seconds: number) => {
+      const rate = 8000;
+      const header = Buffer.alloc(44);
+      header.write("RIFF", 0);
+      header.writeUInt32LE(36 + seconds * rate * 2, 4);
+      header.write("WAVEfmt ", 8);
+      header.writeUInt32LE(16, 16);
+      header.writeUInt16LE(1, 20);
+      header.writeUInt16LE(1, 22);
+      header.writeUInt32LE(rate, 24);
+      header.writeUInt32LE(rate * 2, 28);
+      header.writeUInt16LE(2, 32);
+      header.writeUInt16LE(16, 34);
+      header.write("data", 36);
+      header.writeUInt32LE(seconds * rate * 2, 40);
+      return Buffer.concat([header, Buffer.alloc(seconds * rate * 2)]);
+    };
+    const file = join(folder, "sound.wav");
+    await writeFile(file, wave(1));
+    const { data } = await prepareSound(file);
+    expect(data.length / 88_200).toBeCloseTo(1, 1);
+    await writeFile(file, wave(16));
+    await expect(prepareSound(file)).rejects.toThrow("15 seconds");
   });
 
   it.runIf(process.platform === "darwin")("converts a display image with sips", async () => {

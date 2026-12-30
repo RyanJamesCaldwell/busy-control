@@ -64,13 +64,27 @@ describe("apps", () => {
 
   it("quits the running app", async () => {
     running = CLOCK.id;
-    await expect(quitApp(bar.api())).resolves.toBe(true);
+    await expect(quitApp(bar.api(), CLOCK.id)).resolves.toBe(true);
     expect(running).toBeNull();
   });
 
   it("does not send quit when no app runs", async () => {
-    await expect(quitApp(bar.api())).resolves.toBe(false);
+    await expect(quitApp(bar.api(), CLOCK.id)).resolves.toBe(false);
     expect(bar.calls()).not.toContain("POST apps/quit");
+  });
+
+  it("does not quit another app than the selected one", async () => {
+    running = "com.example.weather";
+    await expect(quitApp(bar.api(), CLOCK.id)).resolves.toBe(false);
+    expect(running).toBe("com.example.weather");
+  });
+
+  it("separates an incompatible app from an occupied device", async () => {
+    const answer = (error: string) => bar.on("POST apps/launch", { status: 409, body: { error } });
+    answer("API version required by the application is not compatible with the firmware");
+    await expect(launchApp(bar.api(), CLOCK)).rejects.toMatchObject({ kind: "unsupported" });
+    answer("A higher-priority application is already running");
+    await expect(launchApp(bar.api(), CLOCK)).rejects.toMatchObject({ kind: "conflict" });
   });
 
   it("restarts with quit and then launch", async () => {
@@ -85,9 +99,9 @@ describe("apps", () => {
   it("launches, quits, and restarts on firmware that cannot report the running app", async () => {
     bar.on("GET apps/running", { status: 404, raw: "<!doctype html><html></html>" });
     await expect(launchApp(bar.api(), CLOCK)).resolves.toBeUndefined();
-    await expect(quitApp(bar.api())).resolves.toBe(true);
+    await expect(quitApp(bar.api(), CLOCK.id)).resolves.toBe(true);
     bar.on("POST apps/quit", { status: 409, body: { error: "application is not running" } });
-    await expect(quitApp(bar.api())).resolves.toBe(false);
+    await expect(quitApp(bar.api(), CLOCK.id)).resolves.toBe(false);
     await expect(restartApp(bar.api(), CLOCK)).resolves.toBeUndefined();
   });
 });

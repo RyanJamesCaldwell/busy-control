@@ -28,7 +28,7 @@
       "name": "dashboard",
       "title": "BUSY Dashboard",
       "subtitle": "BUSY Control",
-      "description": "See the live display, current app, timer, and device state.",
+      "description": "See the display, current app, timer, and device state.",
       "mode": "view"
     },
     {

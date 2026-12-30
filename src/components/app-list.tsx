@@ -33,7 +33,12 @@ export function AppList({ mode }: { mode: "launch" | "manage" }) {
       close: !isManaging,
     });
   const quit = (app: BusyApp) =>
-    run({ progress: `Quitting ${app.name}`, success: `Quit ${app.name}`, work: () => quitApp(getApi()) });
+    run({
+      progress: "Quitting app",
+      success: running.error ? "Quit the running app" : `Quit ${app.name}`,
+      nothingToDo: `${app.name} was not running`,
+      work: () => quitApp(getApi(), app.id),
+    });
   const restart = (app: BusyApp) =>
     run({
       progress: `Restarting ${app.name}`,
@@ -41,8 +46,8 @@ export function AppList({ mode }: { mode: "launch" | "manage" }) {
       work: () => restartApp(getApi(), app),
     });
 
-  const isUnsupported = apps.error?.kind === "unsupported" || apps.error?.kind === "auth";
-  const visible = isUnsupported ? [] : (apps.data ?? []);
+  const needsUser = ["unsupported", "auth", "config"].includes(apps.error?.kind ?? "");
+  const visible = needsUser ? [] : (apps.data ?? []);
   const isStale = Boolean(apps.error) && visible.length > 0;
   const sorted = [...visible].sort((a, b) => Number(b.id === running.data) - Number(a.id === running.data));
 
@@ -89,7 +94,7 @@ export function AppList({ mode }: { mode: "launch" | "manage" }) {
           const quitAction = (
             <Action
               key="quit"
-              title="Quit App"
+              title={running.error ? "Quit Running App" : "Quit App"}
               icon={Icon.Stop}
               shortcut={Keyboard.Shortcut.Common.Remove}
               onAction={() => quit(app)}
@@ -106,9 +111,7 @@ export function AppList({ mode }: { mode: "launch" | "manage" }) {
                 ...(isRunning ? [{ tag: { value: "Running", color: Color.Green } }] : []),
                 ...(isManaging ? [] : [{ text: `v${app.version}` }]),
               ]}
-              detail={
-                isManaging ? <AppDetail app={app} state={getState(isRunning, Boolean(running.error))} /> : undefined
-              }
+              detail={isManaging ? <AppDetail app={app} state={getState(app, running)} /> : undefined}
               actions={
                 <ActionPanel>
                   <ActionPanel.Section title={app.name}>
@@ -135,9 +138,10 @@ export function AppList({ mode }: { mode: "launch" | "manage" }) {
   );
 }
 
-function getState(isRunning: boolean, isUnknown: boolean): string {
-  if (isUnknown) return "Unknown";
-  return isRunning ? "Running" : "Not Running";
+function getState(app: BusyApp, running: { data?: string | null; error?: unknown }): string {
+  if (running.error) return "Unknown";
+  if (running.data === undefined) return "Checking…";
+  return app.id === running.data ? "Running" : "Not Running";
 }
 
 function AppDetail({ app, state }: { app: BusyApp; state: string }) {

@@ -24,7 +24,7 @@ describe.runIf(host)("BUSY Bar", () => {
   let original: { brightness: Brightness; volume: number; app: string | null | undefined };
 
   const screen = async () => (await getFrontScreen(api)).toString("base64");
-  async function expectScreenChange(action: () => Promise<void>) {
+  async function expectScreenChange(action: () => Promise<unknown>) {
     const before = await screen();
     await action();
     await expect.poll(screen, { timeout: 4000 }).not.toBe(before);
@@ -58,10 +58,10 @@ describe.runIf(host)("BUSY Bar", () => {
   it("launches, restarts, and quits an app", async (context) => {
     const [app] = await listApps(api);
     if (!app) return context.skip("No app is installed");
-    await quitApp(api);
+    if (original.app) await quitApp(api, original.app);
     await expectScreenChange(() => launchApp(api, app));
     await restartApp(api, app);
-    await expect(quitApp(api)).resolves.toBe(true);
+    await expect(quitApp(api, app.id)).resolves.toBe(true);
   });
 
   it("changes brightness and volume", async () => {

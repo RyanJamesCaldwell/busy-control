@@ -8,6 +8,10 @@ export function getApi(): BusyApi {
   return new BusyApi(new BusyClient(toClientConfig(getPreferenceValues<Preferences>())));
 }
 
+export function getHost(): string {
+  return getPreferenceValues<Preferences>().host.trim().toLowerCase();
+}
+
 export function hasPassword(): boolean {
   return Boolean(getPreferenceValues<Preferences>().password);
 }

@@ -93,6 +93,15 @@ export interface ConnectionReport {
 
 /** `version` needs no password, so it separates network problems from password problems. */
 export async function testConnection(api: BusyApi): Promise<ConnectionReport> {
-  const reachable = await read(api.version().then((result) => getCompatibility(result.api_semver)));
+  const reachable = await read(
+    api.version().then(
+      (result) => getCompatibility(result.api_semver),
+      (error: unknown) => {
+        const { kind } = toBusyError(error);
+        if (kind === "offline" || kind === "timeout" || kind === "auth") throw error;
+        throw new BusyError("config", "The device at this address does not answer like a BUSY Bar.");
+      },
+    ),
+  );
   return { reachable, access: reachable.ok ? await read(api.status()) : null };
 }

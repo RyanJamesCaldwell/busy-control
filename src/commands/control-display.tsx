@@ -7,13 +7,14 @@ import { ErrorView } from "../components/error-view";
 import { useDevice } from "../components/use-device";
 import { getApi } from "../preferences";
 import { parsePercent, setBrightness, setMode, setVolume } from "../services/controls";
-import { getBrightness } from "../services/device";
+import { getBrightness, read } from "../services/device";
 import { clearDisplay } from "../services/media";
 import { describeTimer, parseMinutes, setPaused, startProfile, startSession, stopTimer } from "../services/timer";
 import type { Brightness, DeviceMode } from "../types/display";
 
 const BRIGHTNESS_LEVELS: Brightness[] = ["auto", 10, 25, 50, 75, 100];
 const VOLUME_LEVELS = [0, 10, 25, 50, 75, 100];
+const UNKNOWN = "Not Available";
 const SESSION_MINUTES = [15, 25, 50];
 
 const MODES: { mode: DeviceMode; title: string; subtitle: string; icon: Icon }[] = [
@@ -25,8 +26,18 @@ const MODES: { mode: DeviceMode; title: string; subtitle: string; icon: Icon }[]
 ];
 
 async function loadControls(api: BusyApi) {
-  const [brightness, volume, timer] = await Promise.all([getBrightness(api), api.volume(), api.snapshot()]);
-  return { brightness, volume: Math.round(volume.volume), timer };
+  const [brightness, volume, timer] = await Promise.all([
+    read(getBrightness(api)),
+    read(api.volume().then((result) => Math.round(result.volume))),
+    read(api.snapshot()),
+  ]);
+  // One failed value does not hide the other controls. When all fail, the device is the problem.
+  if (!brightness.ok && !volume.ok && !timer.ok) throw brightness.error;
+  return {
+    brightness: brightness.ok ? brightness.value : undefined,
+    volume: volume.ok ? volume.value : undefined,
+    timer: timer.ok ? timer.value : undefined,
+  };
 }
 
 type Command = Parameters<typeof runAction>[0];
@@ -48,8 +59,8 @@ export default function ControlDisplay() {
   }
   if (!data) return <List isLoading searchBarPlaceholder="Search controls" />;
 
-  const session = data.timer.snapshot;
-  const isActive = session.type !== "NOT_STARTED";
+  const session = data.timer?.snapshot;
+  const isActive = session !== undefined && session.type !== "NOT_STARTED";
   const isPaused = isActive && session.is_paused;
 
   const item = (options: {
@@ -81,7 +92,7 @@ export default function ControlDisplay() {
 
   return (
     <List isLoading={isLoading} searchBarPlaceholder="Search controls, for example brightness 50">
-      <List.Section title="Timer" subtitle={describeTimer(data.timer)}>
+      <List.Section title="Timer" subtitle={data.timer ? describeTimer(data.timer) : UNKNOWN}>
         {isActive &&
           item({
             title: isPaused ? "Resume Timer" : "Pause Timer",
@@ -152,7 +163,7 @@ export default function ControlDisplay() {
           onDone={revalidate}
         />
       </List.Section>
-      <List.Section title="Brightness" subtitle={data.brightness === "auto" ? "Auto" : `${data.brightness}%`}>
+      <List.Section title="Brightness" subtitle={formatPercent(data.brightness)}>
         {BRIGHTNESS_LEVELS.map((level) =>
           item({
             title: level === "auto" ? "Brightness Auto" : `Brightness ${level}%`,
@@ -170,7 +181,7 @@ export default function ControlDisplay() {
           onDone={revalidate}
         />
       </List.Section>
-      <List.Section title="Volume" subtitle={`${data.volume}%`}>
+      <List.Section title="Volume" subtitle={formatPercent(data.volume)}>
         {VOLUME_LEVELS.map((level) =>
           item({
             title: level === 0 ? "Volume Mute" : `Volume ${level}%`,
@@ -206,18 +217,27 @@ export default function ControlDisplay() {
           title: "Clear Sent Content",
           subtitle: "Remove content from Send to BUSY",
           icon: Icon.Eraser,
-          command: { progress: "Clearing display", success: "Display cleared", work: () => clearDisplay(getApi()) },
+          command: {
+            progress: "Clearing display",
+            success: "Display cleared",
+            nothingToDo: "Nothing to clear",
+            work: () => clearDisplay(getApi()),
+          },
         })}
       </List.Section>
     </List>
   );
 }
 
+function formatPercent(value: Brightness | undefined): string {
+  if (value === undefined) return UNKNOWN;
+  return value === "auto" ? "Auto" : `${value}%`;
+}
+
 function brightnessCommand(level: Brightness): Command {
-  const label = level === "auto" ? "Auto" : `${level}%`;
   return {
     progress: "Setting brightness",
-    success: `Brightness set to ${label}`,
+    success: `Brightness set to ${formatPercent(level)}`,
     work: () => setBrightness(getApi(), level),
   };
 }

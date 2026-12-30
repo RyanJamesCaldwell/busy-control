@@ -6,12 +6,14 @@ import { getDashboard, type Dashboard as DashboardData, type Reading } from "../
 import { describeTimer } from "../services/timer";
 import { frameToPng } from "../utils/png";
 
-export default function Dashboard() {
-  const { data, error, isLoading, revalidate } = useDevice(getDashboard);
+const REFRESH_MS = 3000;
 
-  if (error && !isLoading) {
+export default function Dashboard() {
+  const { data, error, isLoading, revalidate } = useDevice(getDashboard, REFRESH_MS);
+
+  if (error) {
     return (
-      <List>
+      <List isLoading={isLoading}>
         <ErrorView error={error} onRetry={revalidate} />
       </List>
     );
@@ -19,7 +21,7 @@ export default function Dashboard() {
 
   return (
     <Detail
-      isLoading={isLoading}
+      isLoading={!data}
       markdown={data ? toMarkdown(data) : "Connecting to the BUSY Bar…"}
       metadata={data && <DashboardMetadata data={data} />}
       actions={

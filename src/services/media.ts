@@ -3,8 +3,9 @@ import { BusyError } from "../api/errors";
 import type { DisplayElement, Font } from "../types/display";
 import { prepareAnimation, prepareImage, prepareSound, type DeviceFile } from "../utils/convert";
 
-/** Owner name for everything that this extension draws, uploads, or plays. */
+/** Owner names on the device. Sounds have their own, so a new sound does not remove an image that is shown. */
 export const APPLICATION = "raycast_busy_control";
+const SOUND_APPLICATION = `${APPLICATION}_sound`;
 
 const PRIORITY = 60;
 const CENTER = { x: 36, y: 8, align: "center" } as const;
@@ -79,25 +80,28 @@ export async function sendText(api: BusyApi, options: TextOptions): Promise<void
 }
 
 export async function sendImage(api: BusyApi, source: MediaSource, duration: number): Promise<void> {
-  const asset = await resolve(api, source, prepareImage);
+  const asset = await resolveVisual(api, source, prepareImage);
   await draw(api, { id: "content", type: "image", timeout: duration, ...CENTER, ...asset });
 }
 
 export async function sendAnimation(api: BusyApi, source: MediaSource, duration: number): Promise<void> {
-  const asset = await resolve(api, source, prepareAnimation);
+  const asset = await resolveVisual(api, source, prepareAnimation);
   await draw(api, { id: "content", type: "animation", loop: true, timeout: duration, ...CENTER, ...asset });
 }
 
 export async function playSound(api: BusyApi, source: MediaSource): Promise<void> {
-  await api.playSound(APPLICATION, await resolve(api, source, prepareSound));
+  if ("stock" in source) return void (await api.playSound(SOUND_APPLICATION, { stock_path: source.stock }));
+  const file = await prepareSound(source.file);
+  await stopSound(api);
+  await api.playSound(SOUND_APPLICATION, await upload(api, SOUND_APPLICATION, file));
 }
 
 /**
- * Removes only what this extension put on the display. The API answers 400 when
- * there is nothing to remove, and 409 when another application has the display.
+ * Removes only what this extension put on the display. Returns false when there
+ * was nothing to remove. The API answers 400 in that case.
  */
-export async function clearDisplay(api: BusyApi): Promise<void> {
-  await ignoring([400, 409], api.clearDrawing(APPLICATION));
+export async function clearDisplay(api: BusyApi): Promise<boolean> {
+  return ignoring([400], api.clearDrawing(APPLICATION));
 }
 
 /** Returns false when no sound was playing. The API answers 410 in that case. */
@@ -107,7 +111,7 @@ export async function stopSound(api: BusyApi): Promise<boolean> {
 
 async function draw(api: BusyApi, element: DisplayElement): Promise<void> {
   // The firmware rejects an element ID that is used again with another type, so start empty.
-  await clearDisplay(api);
+  await prepareDisplay(api);
   try {
     await api.draw({ application_name: APPLICATION, priority: PRIORITY, elements: [element] });
   } catch (error) {
@@ -118,19 +122,27 @@ async function draw(api: BusyApi, element: DisplayElement): Promise<void> {
   }
 }
 
-async function resolve(
+/** Clears the previous content. A 409 is not a problem here: the draw that follows reports it. */
+async function prepareDisplay(api: BusyApi): Promise<void> {
+  await ignoring([400, 409], api.clearDrawing(APPLICATION));
+}
+
+async function resolveVisual(
   api: BusyApi,
   source: MediaSource,
   prepare: (path: string) => Promise<DeviceFile>,
 ): Promise<{ path: string } | { stock_path: string }> {
   if ("stock" in source) return { stock_path: source.stock };
-  const { extension, data } = await prepare(source.file);
-  // Uploads replace the previous one, so the extension never fills the device storage.
-  await clearDisplay(api);
-  await stopSound(api);
-  await api.deleteAssets(APPLICATION);
+  const file = await prepare(source.file);
+  await prepareDisplay(api);
+  return upload(api, APPLICATION, file);
+}
+
+/** Replaces the previous upload, so the extension never fills the device storage. */
+async function upload(api: BusyApi, application: string, { extension, data }: DeviceFile): Promise<{ path: string }> {
+  await api.deleteAssets(application);
   const path = `${Date.now().toString(36)}${extension}`;
-  await api.uploadAsset(APPLICATION, path, data);
+  await api.uploadAsset(application, path, data);
   return { path };
 }
 

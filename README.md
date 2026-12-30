@@ -10,7 +10,7 @@ BUSY Control talks directly to the BUSY Bar on your local network. It has no clo
 
 | Command | What it does |
 | --- | --- |
-| **BUSY Dashboard** | Shows the live front display, current app, timer, brightness, volume, battery, and firmware. |
+| **BUSY Dashboard** | Shows the front display, current app, timer, brightness, volume, battery, and firmware. Refreshes every 3 seconds. |
 | **Launch BUSY App** | Finds and starts an app that is installed on the BUSY Bar. |
 | **Manage BUSY Apps** | Shows app details and the running app. Launches, quits, and restarts apps. |
 | **Control Display** | Controls the timer, brightness, volume, and display mode. |
@@ -50,7 +50,7 @@ To replace or clear the password, run **Device Settings** and select **Replace o
 | Firmware | HTTP API | Support |
 | --- | --- | --- |
 | 1.6.2 or later | 29.1.0 or later | All features |
-| 0.9.2 to 1.5.1 | 23.0.0 to 27.16.0 | The running app is not shown. App control can be missing on early versions. |
+| 0.9.2 up to, but not including, 1.6.2 | 23.0.0 up to, but not including, 29.1.0 | The running app is not shown. App control can be missing on early versions. |
 | Earlier | Before 23.0.0 | Not supported |
 
 **Device Settings** shows the level of your device.

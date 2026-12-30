@@ -91,6 +91,7 @@ export default function SendToBusy() {
               runAction({
                 progress: "Clearing display",
                 success: "Display cleared",
+                nothingToDo: "Nothing to clear",
                 work: () => clearDisplay(getApi()),
               })
             }
@@ -100,7 +101,12 @@ export default function SendToBusy() {
             icon={Icon.SpeakerOff}
             shortcut={{ modifiers: ["cmd", "shift"], key: "x" }}
             onAction={() =>
-              runAction({ progress: "Stopping sound", success: "Sound stopped", work: () => stopSound(getApi()) })
+              runAction({
+                progress: "Stopping sound",
+                success: "Sound stopped",
+                nothingToDo: "No sound is playing",
+                work: () => stopSound(getApi()),
+              })
             }
           />
           <PreferencesAction />

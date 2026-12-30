@@ -39,6 +39,10 @@ export async function launchApp(api: BusyApi, app: Pick<BusyApp, "id" | "name">)
     if (error instanceof BusyError && error.kind === "not-found") {
       throw new BusyError("not-found", `${app.name} is no longer installed on the BUSY Bar.`, 404);
     }
+    // The API answers 409 for an occupied device and for an app that needs another API version.
+    if (error instanceof BusyError && error.kind === "conflict" && /api version/i.test(error.message)) {
+      throw new BusyError("unsupported", `${app.name} is not compatible with the firmware of this BUSY Bar.`, 409);
+    }
     throw error;
   }
   const isRunning = await waitFor(async () => {
@@ -48,10 +52,13 @@ export async function launchApp(api: BusyApi, app: Pick<BusyApp, "id" | "name">)
   if (!isRunning) throw new BusyError("http", `The BUSY Bar accepted the request, but ${app.name} is not running.`);
 }
 
-/** Quits the running app. Returns false when no app was running. */
-export async function quitApp(api: BusyApi): Promise<boolean> {
+/**
+ * Quits an app. Returns false when that app was not running. The API can only
+ * quit the current app, so firmware that cannot name it quits any running app.
+ */
+export async function quitApp(api: BusyApi, id: string): Promise<boolean> {
   const before = await findRunningApp(api);
-  if (before === null) return false;
+  if (before !== undefined && before !== id) return false;
   try {
     await api.quitApp();
   } catch (error) {
@@ -69,6 +76,6 @@ export async function quitApp(api: BusyApi): Promise<boolean> {
 
 /** The API has no restart endpoint, so this quits and then launches. */
 export async function restartApp(api: BusyApi, app: Pick<BusyApp, "id" | "name">): Promise<void> {
-  await quitApp(api);
+  await quitApp(api, app.id);
   await launchApp(api, app);
 }

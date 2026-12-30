@@ -5,7 +5,8 @@ import { extname, join } from "node:path";
 import { promisify } from "node:util";
 import { BusyError } from "../api/errors";
 
-const run = promisify(execFile);
+const execute = promisify(execFile);
+const run = (tool: string, args: string[]) => execute(tool, args, { timeout: 20_000 });
 
 const DISPLAY = { width: 72, height: 16 };
 const MAX_INPUT_BYTES = 50 * 1024 * 1024;
@@ -13,7 +14,7 @@ const MAX_ANIMATION_BYTES = 5 * 1024 * 1024;
 const MAX_SOUND_SECONDS = 15;
 const SAMPLE_RATE = 44_100;
 
-export const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".heic", ".tiff", ".bmp", ".webp", ".image"];
+export const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".heic", ".tiff", ".tif", ".bmp", ".webp", ".image"];
 export const SOUND_EXTENSIONS = [".wav", ".mp3", ".m4a", ".aac", ".aiff", ".aif", ".caf", ".snd"];
 export const ANIMATION_EXTENSIONS = [".anim"];
 
@@ -72,8 +73,12 @@ export async function prepareSound(path: string): Promise<DeviceFile> {
   return inTemporaryFolder(async (folder) => {
     const output = join(folder, "sound.wav");
     try {
+      // Checked before the conversion, because a long file can become hundreds of megabytes.
+      const { stdout } = await run("/usr/bin/afinfo", [path]);
+      if (Number(/estimated duration: ([\d.]+)/.exec(stdout)?.[1]) > MAX_SOUND_SECONDS) throw tooLong();
       await run("/usr/bin/afconvert", ["-f", "WAVE", "-d", `LEI16@${SAMPLE_RATE}`, "-c", "1", path, output]);
-    } catch {
+    } catch (error) {
+      if (error instanceof BusyError) throw error;
       throw new BusyError("invalid-input", "macOS could not read this sound. Try a WAV or MP3 file.");
     }
     return { extension: ".snd", data: checkSoundLength(extractWaveSamples(await readFile(output))) };
@@ -87,10 +92,12 @@ export async function prepareAnimation(path: string): Promise<DeviceFile> {
 
 function checkSoundLength(samples: Buffer): Buffer {
   if (samples.length === 0) throw new BusyError("invalid-input", "The sound file has no audio.");
-  if (samples.length > MAX_SOUND_SECONDS * SAMPLE_RATE * 2) {
-    throw new BusyError("invalid-input", `Use a sound of ${MAX_SOUND_SECONDS} seconds or less.`);
-  }
+  if (samples.length > MAX_SOUND_SECONDS * SAMPLE_RATE * 2) throw tooLong();
   return samples;
+}
+
+function tooLong(): BusyError {
+  return new BusyError("invalid-input", `Use a sound of ${MAX_SOUND_SECONDS} seconds or less.`);
 }
 
 async function checkFile(path: string, extensions: string[], maxBytes: number): Promise<string> {
