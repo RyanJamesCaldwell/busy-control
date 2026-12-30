@@ -44,10 +44,26 @@ describe.runIf(host)("BUSY Bar", () => {
 
   afterAll(async () => {
     if (!original) return;
-    await clearDisplay(api);
-    await setBrightness(api, original.brightness);
-    await setVolume(api, original.volume);
-    if (original.app) await launchApp(api, { id: original.app, name: "The original app" });
+    const { app, brightness, volume } = original;
+    const steps = [
+      () => stopTimer(api),
+      () => stopSound(api),
+      () => clearDisplay(api),
+      () => setBrightness(api, brightness),
+      () => setVolume(api, volume),
+      async () => {
+        if (app) await launchApp(api, { id: app, name: "The original app" });
+      },
+    ];
+    const errors: unknown[] = [];
+    for (const step of steps) {
+      try {
+        await step();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (errors.length > 0) throw new AggregateError(errors, "The device was not fully restored.");
   }, 60_000);
 
   it("reads the dashboard", async () => {

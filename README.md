@@ -125,7 +125,7 @@ npm run test:device
 
 The command asks for the address and the password. It does not show or save the password. The results go to `evidence/device-test.json`, which Git ignores.
 
-The device tests change the display and play sounds. At the end they restore the brightness, the volume, and the running app.
+The device tests change the display and play sounds. At the end they stop the timer and try to restore the brightness, the volume, and the running app, also when a test fails.
 
 ## Contributing
 
