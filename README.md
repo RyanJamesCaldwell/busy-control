@@ -120,8 +120,10 @@ The client uses `node:http` because BUSY Bar firmware adds spaces to the `Conten
 `npm test` uses a mock server and needs no device. You can also run the device tests on a BUSY Bar or on the BUSY Bar Emulator:
 
 ```sh
-BUSY_BAR_HOST=busybar.local BUSY_BAR_PASSWORD=yourpassword npm test
+npm run test:device
 ```
+
+The command asks for the address and the password. It does not show or save the password. The results go to `evidence/device-test.json`, which Git ignores.
 
 The device tests change the display and play sounds. At the end they restore the brightness, the volume, and the running app.
 

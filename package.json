@@ -143,6 +143,7 @@
     "fix-lint": "ray lint --fix",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:device": "node scripts/test-device.mjs",
     "publish": "npx @raycast/api@latest publish"
   }
 }
