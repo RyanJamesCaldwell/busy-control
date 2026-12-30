@@ -6,7 +6,7 @@ BUSY Control lets you control a BUSY Bar from Raycast. This first version has si
 
 ## Steps
 
-1. Put at least three 2000 by 1250 PNG screenshots in `metadata/`. Use **Window Capture** in Raycast with a neutral background. Do not show an address or personal content.
+1. Put at least three 2000 by 1250 PNG screenshots in `metadata/`. Use the **Capture Window** command in Raycast with a neutral background. Raycast needs the macOS Screen Recording permission for this. Do not show an address or personal content.
 2. Run `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`.
 3. Run the device tests on a BUSY Bar.
 4. Make the GitHub repository public. In **Settings > Security**, turn on private vulnerability reporting, because `SECURITY.md` depends on it. Turn on secret scanning and push protection.
@@ -16,6 +16,14 @@ BUSY Control lets you control a BUSY Bar from Raycast. This first version has si
 ## Device Test Coverage
 
 The device tests passed on a BUSY Bar with HTTP API 29.1.0. They cover the dashboard, app launch, restart, and quit, brightness, volume, text, images, stock media, and the timer. They do not cover custom sound files, custom animation files, display mode changes, saved timer profiles, or a lost connection.
+
+These checks were done by hand in Raycast with the same BUSY Bar:
+
+- App launch, restart, and quit, brightness, volume, the timer, and saved timer profiles worked.
+- Text and a stock image showed in the live picture on the Dashboard.
+- The BUSY Bar accepted all five display modes. Only the settings mode was also seen in the live picture.
+
+Not yet checked by hand in Raycast: animations, sounds, **Device Settings**, and a lost connection.
 
 ## Review Note
 
