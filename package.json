@@ -4,7 +4,7 @@
   "title": "BUSY Control",
   "description": "Launch apps, set timers, change the display, and send text, images, and sounds to your BUSY Bar.",
   "icon": "extension-icon.png",
-  "author": "RyanJamesCaldwell",
+  "author": "ryan_caldwell",
   "platforms": [
     "macOS"
   ],
