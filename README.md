@@ -6,6 +6,8 @@ BUSY Control talks directly to the BUSY Bar on your local network. It has no clo
 
 > BUSY Control is a community extension. It is not made or supported by the BUSY Bar manufacturer.
 
+![BUSY Dashboard in Raycast. It shows the live front display of the BUSY Bar and the device status.](media/dashboard.png)
+
 ## Commands
 
 | Command | What it does |
