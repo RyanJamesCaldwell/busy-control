@@ -31,7 +31,8 @@ describe.runIf(host)("BUSY Bar", () => {
   }
 
   beforeAll(async () => {
-    api = new Api(new BusyClient(toClientConfig({ host, password: process.env.BUSY_BAR_PASSWORD, timeout: "10" })));
+    api = new Api(new BusyClient(toClientConfig({ host, password: process.env.BUSY_BAR_PASSWORD, timeout: "5" })));
+    await api.version();
     const { snapshot } = await api.snapshot();
     if (snapshot.type !== "NOT_STARTED") throw new Error("Stop the active BUSY session before this test.");
     original = {
@@ -39,7 +40,7 @@ describe.runIf(host)("BUSY Bar", () => {
       volume: Math.round((await api.volume()).volume),
       app: await getRunningApp(api).catch(() => undefined),
     };
-  });
+  }, 60_000);
 
   afterAll(async () => {
     if (!original) return;
@@ -47,7 +48,7 @@ describe.runIf(host)("BUSY Bar", () => {
     await setBrightness(api, original.brightness);
     await setVolume(api, original.volume);
     if (original.app) await launchApp(api, { id: original.app, name: "The original app" });
-  });
+  }, 60_000);
 
   it("reads the dashboard", async () => {
     const dashboard = await getDashboard(api);

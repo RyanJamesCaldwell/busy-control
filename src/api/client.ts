@@ -78,7 +78,8 @@ export class BusyClient {
     const timeoutMs = options.timeoutMs ?? this.config.timeoutMs;
 
     return new Promise((resolve, reject) => {
-      const request = http.request(url, { method, headers, agent: false }, (response) => {
+      // The device has IPv4 only. Without `family`, macOS waits 5 seconds for an IPv6 address of a `.local` name.
+      const request = http.request(url, { method, headers, agent: false, family: 4 }, (response) => {
         const chunks: Buffer[] = [];
         let size = 0;
         response.on("data", (chunk: Buffer) => {

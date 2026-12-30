@@ -21,7 +21,7 @@ prompt.on("SIGINT", () => process.exit(130));
 
 console.log("This test changes the display and plays sounds on your BUSY Bar.");
 const host = (await prompt.question("Device address [busybar.local]: ")).trim() || "busybar.local";
-process.stdout.write("Password (hidden, empty for USB): ");
+process.stdout.write("Password (hidden, empty for a USB connection): ");
 isHidden = true;
 const password = (await prompt.question("")).trim();
 prompt.close();
