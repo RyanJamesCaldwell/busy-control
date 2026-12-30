@@ -5,6 +5,7 @@ import { useDevice } from "../components/use-device";
 import { getDashboard, type Dashboard as DashboardData, type Reading } from "../services/device";
 import { describeTimer } from "../services/timer";
 import { frameToPng } from "../utils/png";
+import { formatUptime } from "../utils/uptime";
 
 const REFRESH_MS = 3000;
 
@@ -94,7 +95,7 @@ function DashboardMetadata({ data }: { data: DashboardData }) {
       <Detail.Metadata.Label title="Firmware" text={firmware.version} />
       <Detail.Metadata.Label title="API" text={system.api_semver} />
       <Detail.Metadata.Label title="Model" text={device.otp_model || "Unknown"} />
-      <Detail.Metadata.Label title="Uptime" text={system.uptime} />
+      <Detail.Metadata.Label title="Uptime" text={formatUptime(system.uptime)} />
     </Detail.Metadata>
   );
 }

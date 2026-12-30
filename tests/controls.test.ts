@@ -11,6 +11,7 @@ import {
   stopTimer,
 } from "../src/services/timer";
 import type { TimerSnapshot } from "../src/types/schemas";
+import { formatUptime } from "../src/utils/uptime";
 import { MockBar } from "./mock-bar";
 
 const look = { theme: "busy", show_work_phase_only: false, trigger_smart_home: true };
@@ -118,6 +119,15 @@ describe("timer", () => {
 });
 
 describe("dashboard and connection test", () => {
+  it.each([
+    ["00d 00h 01m 00s", "1m"],
+    ["01d 03h 07m 44s", "1d 3h 7m"],
+    ["01d 25h 07m 44s", "1d 1h 7m"],
+    ["unknown", "unknown"],
+  ])("formats the uptime %s", (uptime, expected) => {
+    expect(formatUptime(uptime)).toBe(expected);
+  });
+
   it("shows the values that loaded when other endpoints fail", async () => {
     bar
       .on("GET status", { body: status })
