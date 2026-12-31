@@ -22,12 +22,13 @@ These checks were done by hand in Raycast with the same BUSY Bar:
 - App launch, restart, and quit, brightness, volume, the timer, and saved timer profiles worked.
 - Text, a stock image, and a stock animation showed in the live picture on the Dashboard.
 - An app that was launched after an animation replaced the animation on the display.
-- The BUSY Bar accepted a stock sound.
+- The BUSY Bar played the stock Event Starts sound and a custom 5.25-second WAV file. An earlier 1.5-second chime was not heard despite a success message.
+- A custom 72 by 16 `.anim` file played on the BUSY Bar and appeared in the Dashboard preview.
 - **Device Settings** found the device, accepted the password, and showed the firmware as supported.
 - The BUSY Bar accepted all five display modes. Only the settings mode was also seen in the live picture.
 - With an address that does not exist, **BUSY Dashboard** shows "BUSY Bar Is Offline" and **Try Again**. It connects again after the correct address is restored.
 
-Not yet checked by hand in Raycast: custom sound and animation files, and a connection that is lost while a command is open.
+Not yet checked by hand in Raycast: a connection that is lost while a command is open.
 
 ## Review Note
 
