@@ -11,7 +11,8 @@ BUSY Control lets you control a BUSY Bar from Raycast. This first version has si
 3. Run the device tests on a BUSY Bar.
 4. Open all six commands in Raycast with the distribution build installed. Check that the dashboard and connection test work without `ray develop`.
 5. Review the submission files and demo for private content. Do not include local evidence, credentials, or development tooling from outside the extension. Check the [Raycast review checklist](https://github.com/raycast/extensions/blob/main/.github/pull_request_template.md).
-6. After approval, run `npm run publish` from a clean extension directory. This opens a public pull request against `raycast/extensions` on `main`. Add the demo and complete the checklist. Raycast publishes the extension after merge. The source repository can stay private.
+6. Prepare the Store copy in `extensions/busy-control` in the Raycast fork. Sync `src/`, `assets/`, `metadata/`, the README image, changelog and help. Keep the README user-facing. Leave tests, scripts, test dependencies, the demo file, repository policies and release docs here. Omit the manifest version because Raycast assigns it. Refresh the Store lockfile and run lint and build in that directory.
+7. Push to the existing Store PR branch, or open a PR against `raycast/extensions` on `main` for a new submission. Link the demo and complete the checklist. Raycast publishes the extension after merge.
 
 For a separate public source release, enable private vulnerability reporting, secret scanning and push protection on the repository, and tag `v1.0.0`. These steps are independent of the Store submission.
 

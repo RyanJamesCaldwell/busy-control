@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parsePercent, setBrightness, setMode, setVolume } from "../src/services/controls";
 import { getDashboard, testConnection } from "../src/services/device";
 import {
-  describeTimer,
+  timerState,
   getTimeLeft,
   parseMinutes,
   setPaused,
@@ -107,7 +107,16 @@ describe("timer", () => {
     await setPaused(bar.api(), true);
     expect(getTimeLeft(timer)).toBeGreaterThan(538_000);
     expect(getTimeLeft(timer)).toBeLessThanOrEqual(540_000);
-    expect(describeTimer(timer)).toBe("Paused, 9:00 Left");
+    expect(timerState(timer, Date.now() + 600_000)).toMatchObject({ label: "Paused, 9:00 Left", ticking: false });
+  });
+
+  it("removes timer actions at expiry even before the next device snapshot", async () => {
+    await startSession(bar.api(), 1);
+    const end = timer.snapshot_timestamp_ms + 60_000;
+    expect(timerState(timer, end - 1000)).toMatchObject({ label: "0:01 Left", active: true, ticking: true });
+    expect(timerState(timer, end)).toMatchObject({ label: "Not Running", active: false, ticking: false });
+    timer.snapshot_timestamp_ms -= 61_000;
+    await expect(setPaused(bar.api(), true)).rejects.toThrow("No timer is active");
   });
 
   it("stops, and refuses to pause when nothing is active", async () => {
