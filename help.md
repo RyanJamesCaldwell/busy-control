@@ -4,4 +4,4 @@
 2. Enter `busybar.local` or the Bar's IP address and select **Continue**. For USB, use `10.0.4.20` instead.
 3. For Wi-Fi, open **Raycast Settings > BUSY Control** and enter the HTTP password.
 
-Then run **Device Settings** to test the connection.
+Then run **Test BUSY Connection**.

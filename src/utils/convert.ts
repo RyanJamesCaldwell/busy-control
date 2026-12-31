@@ -3,7 +3,9 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { promisify } from "node:util";
+import { orientation } from "exifr";
 import { BusyError } from "../api/errors";
+import { stripPhotoMetadata } from "./png";
 
 const execute = promisify(execFile);
 const run = (tool: string, args: string[]) => execute(tool, args, { timeout: 20_000 });
@@ -45,6 +47,17 @@ export function extractWaveSamples(wave: Buffer): Buffer {
   throw new BusyError("invalid-input", "The sound file has no audio.");
 }
 
+// sips resizes in stored coordinates before applying rotation and reflection.
+const transforms: Record<number, string[]> = {
+  2: ["-f", "horizontal"],
+  3: ["-r", "180"],
+  4: ["-f", "vertical"],
+  5: ["-r", "90", "-f", "horizontal"],
+  6: ["-r", "90"],
+  7: ["-r", "90", "-f", "vertical"],
+  8: ["-r", "270"],
+};
+
 /** Firmware reads PNG and its own `.image` format only, so macOS `sips` converts and resizes the rest. */
 export async function prepareImage(path: string): Promise<DeviceFile> {
   const extension = await checkFile(path, IMAGE_EXTENSIONS, MAX_INPUT_BYTES);
@@ -56,10 +69,12 @@ export async function prepareImage(path: string): Promise<DeviceFile> {
       const width = Number(/pixelWidth: (\d+)/.exec(stdout)?.[1]);
       const height = Number(/pixelHeight: (\d+)/.exec(stdout)?.[1]);
       if (!width || !height) throw new Error("no size");
-      const size = fitToDisplay(width, height);
-      const resize = ["-z", String(size.height), String(size.width)];
-      await run("/usr/bin/sips", ["-s", "format", "png", ...resize, path, "--out", output]);
-      return { extension: ".png", data: await readFile(output) };
+      const tag = (await orientation(await readFile(path)).catch(() => undefined)) ?? 1;
+      const swap = tag >= 5 && tag <= 8;
+      const size = swap ? fitToDisplay(height, width) : fitToDisplay(width, height);
+      const resize = ["-z", String(swap ? size.width : size.height), String(swap ? size.height : size.width)];
+      await run("/usr/bin/sips", ["-s", "format", "png", ...resize, ...(transforms[tag] ?? []), path, "--out", output]);
+      return { extension: ".png", data: stripPhotoMetadata(await readFile(output)) };
     } catch {
       throw new BusyError("invalid-input", "macOS could not read this image. Try a PNG file.");
     }

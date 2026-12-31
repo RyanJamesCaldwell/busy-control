@@ -1,5 +1,17 @@
 import { crc32, deflateSync } from "node:zlib";
 
+/** sips copies EXIF and XMP, including the old rotation and potentially GPS coordinates. */
+export function stripPhotoMetadata(png: Buffer): Buffer {
+  const parts = [png.subarray(0, 8)];
+  for (let offset = 8; offset < png.length;) {
+    const end = offset + 12 + png.readUInt32BE(offset);
+    const type = png.toString("ascii", offset + 4, offset + 8);
+    if (!["eXIf", "iTXt", "tEXt", "zTXt"].includes(type)) parts.push(png.subarray(offset, end));
+    offset = end;
+  }
+  return Buffer.concat(parts);
+}
+
 function chunk(type: string, data: Buffer): Buffer {
   const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
   const result = Buffer.alloc(body.length + 8);

@@ -11,7 +11,3 @@ export function getApi(): BusyApi {
 export function getHost(): string {
   return getPreferenceValues<Preferences>().host.trim().toLowerCase();
 }
-
-export function hasPassword(): boolean {
-  return Boolean(getPreferenceValues<Preferences>().password);
-}

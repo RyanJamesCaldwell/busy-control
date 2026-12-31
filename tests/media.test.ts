@@ -1,4 +1,5 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -161,4 +162,21 @@ describe("conversion", () => {
     expect(extension).toBe(".png");
     expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([72, 16]);
   });
+
+  it.runIf(process.platform === "darwin")(
+    "fits a rotated JPEG as a portrait without retaining orientation tags",
+    async () => {
+      const source = join(folder, "frame.png");
+      const photo = join(folder, "photo.jpg");
+      await writeFile(source, frameToPng(Buffer.alloc(8 * 6 * 3, 200), 8, 6));
+      execFileSync("/usr/bin/sips", ["-s", "format", "jpeg", source, "--out", photo]);
+      const jpeg = await readFile(photo);
+      // EXIF APP1 segment with orientation 6 (90 degrees clockwise).
+      const tag = Buffer.from("ffe1002245786966000049492a0008000000010012010300010000000600000000000000", "hex");
+      await writeFile(photo, Buffer.concat([jpeg.subarray(0, 2), tag, jpeg.subarray(2)]));
+      const { data } = await prepareImage(photo);
+      expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([12, 16]);
+      expect(data.toString("latin1")).not.toMatch(/eXIf|iTXt/);
+    },
+  );
 });

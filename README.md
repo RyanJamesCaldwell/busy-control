@@ -17,7 +17,7 @@ BUSY Control talks directly to the BUSY Bar on your local network. It has no clo
 | **Manage BUSY Apps** | Shows app details and the running app. Launches, quits, and restarts apps. |
 | **Control Display** | Controls the timer, brightness, volume, and display mode. |
 | **Send to BUSY** | Sends text, images, animations, and sounds. |
-| **Device Settings** | Tests the connection, password, and firmware. Opens the address and password settings. |
+| **Test BUSY Connection** | Checks device access and firmware compatibility. Lets you copy a test report. |
 
 ## Requirements
 
@@ -31,7 +31,7 @@ BUSY Control talks directly to the BUSY Bar on your local network. It has no clo
 2. Open a BUSY Control command in Raycast.
 3. Enter the **Device Address** and select **Continue**. Try `busybar.local` first. If it does not work, use the IP address that the BUSY Bar shows in its Wi-Fi settings.
 4. Open **Raycast Settings > BUSY Control** and enter the Bar's HTTP **Password**. The first-launch form only asks for the address. Leave the password empty for USB.
-5. Run **Device Settings** to test the connection.
+5. Run **Test BUSY Connection**.
 
 With USB, the address is `10.0.4.20` and no password is necessary.
 
@@ -45,7 +45,7 @@ If you have more than one BUSY Bar, use an IP address, because `busybar.local` c
 | Password | The HTTP access password. Raycast keeps it in encrypted storage. |
 | Request Timeout | 3, 5, 10, or 20 seconds. The default is 5. |
 
-To replace or clear the password, run **Device Settings** and select **Replace or Clear Password**.
+To replace or clear the HTTP password, edit **Password** in **Raycast Settings > BUSY Control**.
 
 ## Firmware Compatibility
 
@@ -55,7 +55,7 @@ To replace or clear the password, run **Device Settings** and select **Replace o
 | 0.9.2 up to, but not including, 1.6.2 | 23.0.0 up to, but not including, 29.1.0 | The running app is not shown. App control can be missing on early versions. |
 | Earlier | Before 23.0.0 | Not supported |
 
-**Device Settings** shows the level of your device.
+**Test BUSY Connection** shows the support level of your device.
 
 ## Send to BUSY
 

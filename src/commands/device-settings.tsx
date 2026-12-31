@@ -1,8 +1,7 @@
-import { Action, ActionPanel, Color, Icon, List, openExtensionPreferences } from "@raycast/api";
+import { Action, ActionPanel, Color, Icon, List } from "@raycast/api";
 import type { BusyError } from "../api/errors";
 import { PreferencesAction, RefreshAction } from "../components/actions";
 import { useDevice } from "../components/use-device";
-import { hasPassword } from "../preferences";
 import { APPS_FIRMWARE_VERSION, MIN_API_VERSION, testConnection, type ConnectionReport } from "../services/device";
 
 type Check = { title: string; subtitle: string; state: "passed" | "warning" | "failed" | "waiting" };
@@ -14,13 +13,12 @@ const STATE_ICONS = {
   waiting: { source: Icon.Circle, tintColor: Color.SecondaryText },
 };
 
-export default function DeviceSettings() {
+export default function TestBusyConnection() {
   const { data, error, isLoading, revalidate } = useDevice(testConnection);
   const checks = getChecks(data, error, isLoading);
-  const isPasswordSet = hasPassword();
 
   return (
-    <List isLoading={isLoading} searchBarPlaceholder="Search settings">
+    <List isLoading={isLoading} searchBarPlaceholder="Search test results">
       <List.Section title="Connection Test">
         {checks.map((check) => (
           <List.Item
@@ -33,44 +31,13 @@ export default function DeviceSettings() {
                 <RefreshAction title="Test Connection" onRefresh={revalidate} />
                 <PreferencesAction />
                 <Action.CopyToClipboard title="Copy Test Report" content={toReport(checks)} />
+                <Action.OpenInBrowser title="Open Setup Guide" url="https://docs.busy.app/bar/dev/http-api" />
               </ActionPanel>
             }
           />
         ))}
       </List.Section>
-      <List.Section title="Configuration">
-        <List.Item
-          icon={Icon.Network}
-          title="Change Device Address"
-          subtitle="Hostname or IP address"
-          actions={<EditActions title="Change Address" />}
-        />
-        <List.Item
-          icon={Icon.Key}
-          title={isPasswordSet ? "Replace or Clear Password" : "Add Password"}
-          subtitle={isPasswordSet ? "Saved in Raycast" : "Necessary for Wi-Fi, not for USB"}
-          actions={<EditActions title={isPasswordSet ? "Edit Password" : "Add Password"} />}
-        />
-        <List.Item
-          icon={Icon.Book}
-          title="Set Up HTTP Access"
-          subtitle="Turn on Wi-Fi access on the BUSY Bar"
-          actions={
-            <ActionPanel>
-              <Action.OpenInBrowser title="Open Setup Guide" url="https://docs.busy.app/bar/dev/http-api" />
-            </ActionPanel>
-          }
-        />
-      </List.Section>
     </List>
-  );
-}
-
-function EditActions({ title }: { title: string }) {
-  return (
-    <ActionPanel>
-      <Action title={title} icon={Icon.Pencil} onAction={openExtensionPreferences} />
-    </ActionPanel>
   );
 }
 
