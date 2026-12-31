@@ -2,6 +2,8 @@
 
 Control your [BUSY Bar](https://busy.app) from Raycast. Launch apps, start timers, change the display, and send text, images, animations, and sounds.
 
+**[Watch the 19-second demo](https://raw.githubusercontent.com/RyanJamesCaldwell/busy-control/main/media/busy-control-demo.mp4)** · [Download the MP4](https://github.com/RyanJamesCaldwell/busy-control/releases/download/v1.0.0/busy-control-demo.mp4)
+
 BUSY Control talks directly to the BUSY Bar on your local network. It has no cloud service and no analytics.
 
 > BUSY Control is a community extension. It is not made or supported by the BUSY Bar manufacturer.
