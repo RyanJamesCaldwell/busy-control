@@ -1,7 +1,7 @@
 # Connect Your BUSY Bar
 
-1. Open the web interface of your BUSY Bar and turn on Wi-Fi access with a password. See the [HTTP API guide](https://docs.busy.app/bar/dev/http-api).
-2. Enter `busybar.local` or the IP address of the BUSY Bar as the **Device Address**.
-3. Enter the **Password**. Leave it empty if you use USB.
+1. For Wi-Fi, enable HTTP access on the Bar and set a password. See the [HTTP API guide](https://docs.busy.app/bar/dev/http-api).
+2. Enter `busybar.local` or the Bar's IP address and select **Continue**. For USB, use `10.0.4.20` instead.
+3. For Wi-Fi, open **Raycast Settings > BUSY Control** and enter the HTTP password.
 
 Then run **Device Settings** to test the connection.

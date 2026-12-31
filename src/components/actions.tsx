@@ -38,7 +38,7 @@ export async function showFailure(error: unknown, existing?: Toast): Promise<voi
   toast.style = Toast.Style.Failure;
   toast.title = failure.title;
   toast.message = failure.message;
-  if (failure.kind === "auth" || failure.kind === "config") {
+  if (failure.needsPreferences) {
     toast.primaryAction = { title: "Open Preferences", onAction: () => openExtensionPreferences() };
   }
 }

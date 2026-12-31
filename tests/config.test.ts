@@ -46,7 +46,11 @@ describe("toClientConfig", () => {
   ] as const)("identifies a password error without repeating the input", (password, message) => {
     const load = () => toClientConfig({ host: "busybar.local", password });
     expect(load).toThrow(
-      expect.objectContaining({ title: "Check Device Password", message: expect.stringMatching(message) }),
+      expect.objectContaining({
+        title: "Check Device Password",
+        needsPreferences: true,
+        message: expect.stringMatching(message),
+      }),
     );
     expect(load).not.toThrow(password);
   });

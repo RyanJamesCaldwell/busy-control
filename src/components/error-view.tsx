@@ -15,13 +15,12 @@ export function ErrorView({ error, onRetry }: { error: unknown; onRetry: () => v
   const failure = toBusyError(error);
   const retry = <RefreshAction key="retry" title="Try Again" onRefresh={onRetry} />;
   const preferences = <PreferencesAction key="preferences" />;
-  const needsPreferences = failure.kind === "auth" || failure.kind === "config" || failure.kind === "password";
   return (
     <List.EmptyView
       icon={ERROR_ICONS[failure.kind] ?? Icon.Warning}
       title={failure.title}
       description={failure.message}
-      actions={<ActionPanel>{needsPreferences ? [preferences, retry] : [retry, preferences]}</ActionPanel>}
+      actions={<ActionPanel>{failure.needsPreferences ? [preferences, retry] : [retry, preferences]}</ActionPanel>}
     />
   );
 }

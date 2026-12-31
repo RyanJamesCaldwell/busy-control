@@ -46,7 +46,7 @@ export function AppList({ mode }: { mode: "launch" | "manage" }) {
       work: () => restartApp(getApi(), app),
     });
 
-  const needsUser = ["unsupported", "auth", "config"].includes(apps.error?.kind ?? "");
+  const needsUser = apps.error?.kind === "unsupported" || apps.error?.needsPreferences;
   const visible = needsUser ? [] : (apps.data ?? []);
   const isStale = Boolean(apps.error) && visible.length > 0;
   const sorted = [...visible].sort((a, b) => Number(b.id === running.data) - Number(a.id === running.data));

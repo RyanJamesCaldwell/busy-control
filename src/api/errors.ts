@@ -39,6 +39,10 @@ export class BusyError extends Error {
   get title(): string {
     return TITLES[this.kind];
   }
+
+  get needsPreferences(): boolean {
+    return this.kind === "auth" || this.kind === "config" || this.kind === "password";
+  }
 }
 
 export function toBusyError(error: unknown): BusyError {

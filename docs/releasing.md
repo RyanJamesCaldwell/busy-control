@@ -9,9 +9,11 @@ BUSY Control lets you control a BUSY Bar from Raycast. This first version has si
 1. Make sure that `metadata/` has at least three 2000 by 1250 PNG screenshots. It has four now: **BUSY Dashboard**, **Launch BUSY App**, **Control Display**, and **Device Settings**. Use the **Capture Window** command in Raycast with the same neutral background. Raycast needs the macOS Screen Recording permission for this. Do not show an address or personal content. A display that is not Retina gives 1000 by 625 images. The images here were captured at that size and scaled to twice the size. A capture on a Retina display is sharper.
 2. Run `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`.
 3. Run the device tests on a BUSY Bar.
-4. Make the GitHub repository public. In **Settings > Security**, turn on private vulnerability reporting, because `SECURITY.md` depends on it. Turn on secret scanning and push protection.
-5. Tag the release as `v1.0.0`.
-6. Run `npm run publish`. This opens a public pull request to the Raycast extensions repository.
+4. Open all six commands in Raycast with the distribution build installed. Check that the dashboard and connection test work without `ray develop`.
+5. Review the submission files and demo for private content. Do not include local evidence, credentials, or development tooling from outside the extension. Check the [Raycast review checklist](https://github.com/raycast/extensions/blob/main/.github/pull_request_template.md).
+6. After approval, run `npm run publish` from a clean extension directory. This opens a public pull request against `raycast/extensions` on `main`. Add the demo and complete the checklist. Raycast publishes the extension after merge. The source repository can stay private.
+
+For a separate public source release, enable private vulnerability reporting, secret scanning and push protection on the repository, and tag `v1.0.0`. These steps are independent of the Store submission.
 
 ## Device Test Coverage
 
@@ -28,7 +30,7 @@ These checks were done by hand in Raycast with the same BUSY Bar:
 - The BUSY Bar accepted all five display modes. Only the settings mode was also seen in the live picture.
 - With an address that does not exist, **BUSY Dashboard** shows "BUSY Bar Is Offline" and **Try Again**. It connects again after the correct address is restored.
 
-Not yet checked by hand in Raycast: a connection that is lost while a command is open.
+In a local test build, closing the status request socket for 16 seconds while the dashboard was open showed **BUSY Bar Is Offline** and **Try Again**. The dashboard reconnected automatically in the same window. This tested an interrupted HTTP connection, not a physical Wi-Fi outage.
 
 ## Review Note
 

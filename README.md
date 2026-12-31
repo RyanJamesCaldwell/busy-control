@@ -29,8 +29,8 @@ BUSY Control talks directly to the BUSY Bar on your local network. It has no clo
 
 1. Open the web interface of your BUSY Bar and turn on Wi-Fi access. Set a password. The [HTTP API guide](https://docs.busy.app/bar/dev/http-api) shows each step.
 2. Open a BUSY Control command in Raycast.
-3. Enter the **Device Address**. Try `busybar.local` first. If it does not work, use the IP address that the BUSY Bar shows in its Wi-Fi settings.
-4. Enter the **Password**. Leave it empty if you use USB.
+3. Enter the **Device Address** and select **Continue**. Try `busybar.local` first. If it does not work, use the IP address that the BUSY Bar shows in its Wi-Fi settings.
+4. Open **Raycast Settings > BUSY Control** and enter the Bar's HTTP **Password**. The first-launch form only asks for the address. Leave the password empty for USB.
 5. Run **Device Settings** to test the connection.
 
 With USB, the address is `10.0.4.20` and no password is necessary.
@@ -74,6 +74,7 @@ Sent content is shown above apps. When you launch an app from BUSY Control, the 
 | --- | --- |
 | BUSY Bar Is Offline | Make sure that the BUSY Bar has power and is on the same network. If you use `busybar.local`, try the IP address. |
 | BUSY Bar Did Not Respond | Wake the BUSY Bar and try again. On a slow network, increase **Request Timeout**. |
+| Check Device Password | Use the Bar's HTTP password (4 to 32 letters or digits). Check for extra characters. |
 | Password Rejected | Enter the HTTP access password again. It is not your BUSY account password. |
 | BUSY Bar Is Occupied | Stop the active session or quit the app that uses the display. |
 | Not Supported by This Firmware | Update the BUSY Bar firmware. |
