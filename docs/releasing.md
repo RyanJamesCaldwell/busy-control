@@ -25,8 +25,9 @@ These checks were done by hand in Raycast with the same BUSY Bar:
 - The BUSY Bar accepted a stock sound.
 - **Device Settings** found the device, accepted the password, and showed the firmware as supported.
 - The BUSY Bar accepted all five display modes. Only the settings mode was also seen in the live picture.
+- With an address that does not exist, **BUSY Dashboard** shows "BUSY Bar Is Offline" and **Try Again**. It connects again after the correct address is restored.
 
-Not yet checked by hand in Raycast: custom sound and animation files, and a lost connection.
+Not yet checked by hand in Raycast: custom sound and animation files, and a connection that is lost while a command is open.
 
 ## Review Note
 
