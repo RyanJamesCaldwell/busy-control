@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getRunningApp, launchApp, listApps, quitApp, restartApp } from "../src/services/apps";
+import { APPLICATION } from "../src/services/media";
 import { MockBar } from "./mock-bar";
 
 const app = (id: string, name: string, is_debug = false) => ({
@@ -31,7 +32,8 @@ beforeEach(async () => {
     .on("POST apps/quit", () => {
       running = null;
       return {};
-    });
+    })
+    .on("DELETE display/draw", { status: 400, body: { error: "not displaying anything" } });
 });
 afterEach(() => bar.stop());
 
@@ -47,14 +49,19 @@ describe("apps", () => {
     await expect(getRunningApp(bar.api())).resolves.toBeNull();
   });
 
-  it("launches an app and confirms that it runs", async () => {
+  it("launches an app, confirms that it runs, and removes sent content that would hide it", async () => {
     await launchApp(bar.api(), CLOCK);
-    expect(bar.calls()).toEqual(["POST apps/launch?app_id=com.example.clock", "GET apps/running"]);
+    expect(bar.calls()).toEqual([
+      "POST apps/launch?app_id=com.example.clock",
+      "GET apps/running",
+      `DELETE display/draw?application_name=${APPLICATION}`,
+    ]);
   });
 
   it("fails when the device accepts a launch but the app does not run", async () => {
     bar.on("POST apps/launch");
     await expect(launchApp(bar.api(), CLOCK)).rejects.toThrow("Clock is not running");
+    expect(bar.calls().some((call) => call.startsWith("DELETE"))).toBe(false);
   });
 
   it("explains that a removed app cannot start", async () => {

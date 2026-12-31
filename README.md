@@ -66,6 +66,8 @@ To replace or clear the password, run **Device Settings** and select **Replace o
 
 The BUSY Bar does not accept content during a BUSY or CUSTOM session. Stop the timer first.
 
+Sent content is shown above apps. When you launch an app from BUSY Control, the content that you sent is removed.
+
 ## Troubleshooting
 
 | Message | What to do |

@@ -6,7 +6,7 @@ BUSY Control lets you control a BUSY Bar from Raycast. This first version has si
 
 ## Steps
 
-1. Make sure that `metadata/` has at least three 2000 by 1250 PNG screenshots. It has three now: **BUSY Dashboard**, **Launch BUSY App**, and **Control Display**. Use the **Capture Window** command in Raycast with the same neutral background. Raycast needs the macOS Screen Recording permission for this. Do not show an address or personal content. A display that is not Retina gives 1000 by 625 images. The images here were captured at that size and scaled to twice the size. A capture on a Retina display is sharper.
+1. Make sure that `metadata/` has at least three 2000 by 1250 PNG screenshots. It has four now: **BUSY Dashboard**, **Launch BUSY App**, **Control Display**, and **Device Settings**. Use the **Capture Window** command in Raycast with the same neutral background. Raycast needs the macOS Screen Recording permission for this. Do not show an address or personal content. A display that is not Retina gives 1000 by 625 images. The images here were captured at that size and scaled to twice the size. A capture on a Retina display is sharper.
 2. Run `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`.
 3. Run the device tests on a BUSY Bar.
 4. Make the GitHub repository public. In **Settings > Security**, turn on private vulnerability reporting, because `SECURITY.md` depends on it. Turn on secret scanning and push protection.
@@ -20,10 +20,13 @@ The device tests passed on a BUSY Bar with HTTP API 29.1.0. They cover the dashb
 These checks were done by hand in Raycast with the same BUSY Bar:
 
 - App launch, restart, and quit, brightness, volume, the timer, and saved timer profiles worked.
-- Text and a stock image showed in the live picture on the Dashboard.
+- Text, a stock image, and a stock animation showed in the live picture on the Dashboard.
+- An app that was launched after an animation replaced the animation on the display.
+- The BUSY Bar accepted a stock sound.
+- **Device Settings** found the device, accepted the password, and showed the firmware as supported.
 - The BUSY Bar accepted all five display modes. Only the settings mode was also seen in the live picture.
 
-Not yet checked by hand in Raycast: animations, sounds, **Device Settings**, and a lost connection.
+Not yet checked by hand in Raycast: custom sound and animation files, and a lost connection.
 
 ## Review Note
 

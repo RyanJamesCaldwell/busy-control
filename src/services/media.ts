@@ -122,8 +122,8 @@ async function draw(api: BusyApi, element: DisplayElement): Promise<void> {
   }
 }
 
-/** Clears the previous content. A 409 is not a problem here: the draw that follows reports it. */
-async function prepareDisplay(api: BusyApi): Promise<void> {
+/** Clears the previous content. A 409 is not a problem here: something else holds the display, so nothing is shown. */
+export async function prepareDisplay(api: BusyApi): Promise<void> {
   await ignoring([400, 409], api.clearDrawing(APPLICATION));
 }
 

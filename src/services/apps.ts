@@ -2,6 +2,7 @@ import type { BusyApi } from "../api/busy-api";
 import { BusyError } from "../api/errors";
 import type { BusyApp } from "../types/schemas";
 import { waitFor } from "../utils/wait";
+import { prepareDisplay } from "./media";
 
 export async function listApps(api: BusyApi): Promise<BusyApp[]> {
   const { apps } = await api.listApps();
@@ -50,6 +51,8 @@ export async function launchApp(api: BusyApi, app: Pick<BusyApp, "id" | "name">)
     return running === undefined || running === app.id;
   });
   if (!isRunning) throw new BusyError("http", `The BUSY Bar accepted the request, but ${app.name} is not running.`);
+  // Sent content is drawn above apps, so it would hide the app that was just launched.
+  await prepareDisplay(api);
 }
 
 /**
