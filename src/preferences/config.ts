@@ -38,10 +38,14 @@ export function parseAddress(input: string | undefined): string {
 
 export function parsePassword(input: string | undefined): string | undefined {
   if (!input) return undefined;
-  if (!/^[A-Za-z0-9]{4,32}$/.test(input)) {
-    throw new BusyError("config", "A BUSY Bar password has 4 to 32 letters and numbers. Check it in the preferences.");
+  const password = input.trim();
+  if (password.length < 4 || password.length > 32) {
+    throw new BusyError("password", "The HTTP password must have 4 to 32 characters.");
   }
-  return input;
+  if (!/^[A-Za-z0-9]+$/.test(password)) {
+    throw new BusyError("password", "The HTTP password contains unsupported characters. Use only A-Z, a-z and 0-9.");
+  }
+  return password;
 }
 
 export function toClientConfig(raw: RawPreferences): ClientConfig {

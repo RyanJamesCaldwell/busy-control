@@ -35,9 +35,19 @@ describe("toClientConfig", () => {
     });
   });
 
-  it("rejects a password that the device cannot have, and does not repeat it", () => {
-    const load = () => toClientConfig({ host: "busybar.local", password: "bad pass!" });
-    expect(load).toThrow(/4 to 32/);
-    expect(load).not.toThrow(/bad pass!/);
+  it("trims pasted whitespace without changing the password itself", () => {
+    const config = toClientConfig({ host: "busybar.local", password: "  Test123\r\n" });
+    expect(config.password).toBe("Test123");
+  });
+
+  it.each([
+    ["abc", /4 to 32/],
+    ["bad pass!", /unsupported characters/],
+  ] as const)("identifies a password error without repeating the input", (password, message) => {
+    const load = () => toClientConfig({ host: "busybar.local", password });
+    expect(load).toThrow(
+      expect.objectContaining({ title: "Check Device Password", message: expect.stringMatching(message) }),
+    );
+    expect(load).not.toThrow(password);
   });
 });

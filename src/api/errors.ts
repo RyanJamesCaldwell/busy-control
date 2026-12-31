@@ -1,5 +1,6 @@
 export type BusyErrorKind =
   | "config"
+  | "password"
   | "offline"
   | "timeout"
   | "auth"
@@ -12,6 +13,7 @@ export type BusyErrorKind =
 
 const TITLES: Record<BusyErrorKind, string> = {
   config: "Check Device Address",
+  password: "Check Device Password",
   offline: "BUSY Bar Is Offline",
   timeout: "BUSY Bar Did Not Respond",
   auth: "Password Rejected",
