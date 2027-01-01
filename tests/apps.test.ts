@@ -80,10 +80,12 @@ describe("apps", () => {
     expect(bar.calls()).not.toContain("POST apps/quit");
   });
 
-  it("does not quit another app than the selected one", async () => {
+  it("leaves a different app running if the selection is stale", async () => {
     running = "com.example.weather";
     await expect(quitApp(bar.api(), CLOCK.id)).resolves.toBe(false);
+    await expect(restartApp(bar.api(), CLOCK)).resolves.toBe(false);
     expect(running).toBe("com.example.weather");
+    expect(bar.calls().some((call) => call.startsWith("POST"))).toBe(false);
   });
 
   it("separates an incompatible app from an occupied device", async () => {
@@ -103,12 +105,15 @@ describe("apps", () => {
     ]);
   });
 
-  it("launches, quits, and restarts on firmware that cannot report the running app", async () => {
+  it("allows launch but refuses targeted quit and restart when the firmware cannot identify the app", async () => {
     bar.on("GET apps/running", { status: 404, raw: "<!doctype html><html></html>" });
+    running = "com.example.weather";
+    await expect(quitApp(bar.api(), CLOCK.id)).rejects.toMatchObject({ kind: "unsupported" });
+    await expect(restartApp(bar.api(), CLOCK)).rejects.toMatchObject({ kind: "unsupported" });
+    expect(bar.calls().some((call) => call.startsWith("POST"))).toBe(false);
+    expect(running).toBe("com.example.weather");
+
     await expect(launchApp(bar.api(), CLOCK)).resolves.toBeUndefined();
-    await expect(quitApp(bar.api(), CLOCK.id)).resolves.toBe(true);
-    bar.on("POST apps/quit", { status: 409, body: { error: "application is not running" } });
-    await expect(quitApp(bar.api(), CLOCK.id)).resolves.toBe(false);
-    await expect(restartApp(bar.api(), CLOCK)).resolves.toBeUndefined();
+    expect(running).toBe(CLOCK.id);
   });
 });
