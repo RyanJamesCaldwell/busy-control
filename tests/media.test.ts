@@ -39,6 +39,7 @@ afterEach(async () => {
 });
 
 const lastJson = () => JSON.parse(bar.requests.findLast(({ method }) => method === "POST")?.body.toString() ?? "");
+const removeFile = (path: string) => `DELETE storage/remove?path=${encodeURIComponent(path)}`;
 const text = { font: "normal", color: "#FF0000", duration: 5 } as const;
 
 describe("send content", () => {
@@ -83,6 +84,64 @@ describe("send content", () => {
     ]);
   });
 
+  it("removes the rejected image and keeps the previous file until a retry succeeds", async () => {
+    const file = join(folder, "picture.image");
+    await writeFile(file, "image");
+    const directory = `/ext/user_assets/${APPLICATION}`;
+    bar
+      .on("GET storage/list", { body: { list: [{ type: "file", name: "my123456.png" }] } })
+      .on("POST display/draw", { status: 409, body: { error: "Priority" } });
+
+    await expect(sendImage(bar.api(), { file }, 0)).rejects.toThrow("Stop the active BUSY session");
+    const rejected = `${directory}/${lastJson().elements[0].path}`;
+    expect(bar.calls().at(-1)).toBe(removeFile(rejected));
+
+    bar.on("POST display/draw");
+    await sendImage(bar.api(), { file }, 0);
+    expect(bar.calls().filter((call) => call.startsWith("DELETE storage/"))).toEqual([
+      removeFile(rejected),
+      removeFile(`${directory}/my123456.png`),
+    ]);
+  });
+
+  it("keeps the playback error if the Bar cannot remove the rejected sound", async () => {
+    const file = join(folder, "tone.snd");
+    await writeFile(file, "sound");
+    bar
+      .on("POST audio/play", { status: 404, body: { error: "Unplayable sound" } })
+      .on("DELETE storage/remove", { status: 400, body: { error: "Delete failed" } });
+
+    await expect(playSound(bar.api(), { file })).rejects.toMatchObject({
+      status: 404,
+      message: expect.stringMatching(/Unplayable sound.*new file/),
+    });
+    expect(bar.calls().at(-1)).toBe(removeFile(`/ext/user_assets/${APPLICATION}_sound/${lastJson().path}`));
+  });
+
+  it("keeps both files when the Bar may have started the animation before a timeout", async () => {
+    const file = join(folder, "flow.anim");
+    await writeFile(file, "animation");
+    bar
+      .on("GET storage/list", { body: { list: [{ type: "file", name: "my123456.png" }] } })
+      .on("POST display/draw", { delayMs: 500 });
+
+    await expect(sendAnimation(bar.api({ timeoutMs: 100 }), { file }, 0)).rejects.toMatchObject({ kind: "timeout" });
+    expect(bar.calls().at(-1)).toBe("POST display/draw");
+  });
+
+  it("reports a cleanup warning instead of a failed send when the new sound is playing", async () => {
+    const file = join(folder, "tone.snd");
+    await writeFile(file, "sound");
+    bar
+      .on("GET storage/list", { body: { list: [{ type: "file", name: "my123456.snd" }] } })
+      .on("DELETE storage/remove", { status: 400, body: { error: "Delete failed" } });
+
+    await expect(playSound(bar.api(), { file })).resolves.toMatchObject({
+      warning: expect.stringContaining("previous"),
+    });
+    expect(bar.calls().at(-1)).toBe(removeFile(`/ext/user_assets/${APPLICATION}_sound/my123456.snd`));
+  });
+
   it("draws the replacement before removing only the previous visual from the Bar", async () => {
     const file = join(folder, "flow.anim");
     await writeFile(file, "animation");
@@ -108,7 +167,7 @@ describe("send content", () => {
       `POST assets/upload?application_name=${APPLICATION}&file=${path}`,
       `DELETE display/draw?application_name=${APPLICATION}`,
       "POST display/draw",
-      `DELETE storage/remove?path=${encodeURIComponent(`${directory}/my123456.png`)}`,
+      removeFile(`${directory}/my123456.png`),
     ]);
   });
 
@@ -130,7 +189,7 @@ describe("send content", () => {
       `POST assets/upload?application_name=${owner}&file=${second}`,
       "DELETE audio/play",
       "POST audio/play",
-      `DELETE storage/remove?path=${encodeURIComponent(`${directory}/${first}`)}`,
+      removeFile(`${directory}/${first}`),
     ]);
   });
 
