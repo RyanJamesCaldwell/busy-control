@@ -11,6 +11,7 @@ import {
   stopTimer,
 } from "../src/services/timer";
 import type { TimerSnapshot } from "../src/types/schemas";
+import { escapeMarkdown } from "../src/utils/markdown";
 import { formatUptime } from "../src/utils/uptime";
 import { MockBar } from "./mock-bar";
 
@@ -128,6 +129,12 @@ describe("timer", () => {
 });
 
 describe("dashboard and connection test", () => {
+  it("keeps image syntax in device text literal, even after a backslash", () => {
+    expect(escapeMarkdown("![preview](https://example.org/a) \\[link](https://example.org)")).toBe(
+      String.raw`!\[preview\](https://example.org/a) \\\[link\](https://example.org)`,
+    );
+  });
+
   it.each([
     ["00d 00h 01m 00s", "1m"],
     ["01d 03h 07m 44s", "1d 3h 7m"],

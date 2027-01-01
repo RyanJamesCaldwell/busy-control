@@ -10,6 +10,7 @@ import {
   parseText,
   playSound,
   sendAnimation,
+  sendImage,
   sendText,
   stopSound,
 } from "../src/services/media";
@@ -26,7 +27,8 @@ beforeEach(async () => {
   bar
     .on("DELETE display/draw", { status: 400, body: { error: "not displaying anything" } })
     .on("DELETE audio/play", { status: 410, body: { error: "Not playing" } })
-    .on("DELETE assets/upload")
+    .on("GET storage/list", { status: 400, body: { error: "Directory does not exist" } })
+    .on("DELETE storage/remove")
     .on("POST assets/upload")
     .on("POST display/draw")
     .on("POST audio/play");
@@ -36,7 +38,7 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-const lastJson = () => JSON.parse(bar.requests.at(-1)?.body.toString() ?? "");
+const lastJson = () => JSON.parse(bar.requests.findLast(({ method }) => method === "POST")?.body.toString() ?? "");
 const text = { font: "normal", color: "#FF0000", duration: 5 } as const;
 
 describe("send content", () => {
@@ -61,19 +63,75 @@ describe("send content", () => {
     expect(bar.calls()).toEqual([`DELETE display/draw?application_name=${APPLICATION}`, "POST display/draw"]);
   });
 
-  it("replaces the previous upload and plays the new file", async () => {
+  it("keeps the display, sound, and previous files intact when the replacement upload fails", async () => {
+    const image = join(folder, "picture.image");
+    const sound = join(folder, "tone.snd");
+    await writeFile(image, "image");
+    await writeFile(sound, "sound");
+    bar
+      .on("GET storage/list", ({ path }) => ({
+        body: { list: [{ type: "file", name: path.includes("_sound") ? "my123456.snd" : "my123456.png" }] },
+      }))
+      .on("POST assets/upload", { status: 508, body: { error: "Write failed" } });
+
+    await expect(sendImage(bar.api(), { file: image }, 0)).rejects.toThrow("Write failed");
+    bar.on("POST assets/upload", { body: { result: "Failed" } });
+    await expect(playSound(bar.api(), { file: sound })).rejects.toMatchObject({ kind: "invalid-response" });
+    expect(bar.calls().filter((call) => !call.startsWith("GET"))).toEqual([
+      expect.stringMatching(/^POST assets\/upload\?/),
+      expect.stringMatching(/^POST assets\/upload\?/),
+    ]);
+  });
+
+  it("draws the replacement before removing only the previous visual from the Bar", async () => {
+    const file = join(folder, "flow.anim");
+    await writeFile(file, "animation");
+    const directory = `/ext/user_assets/${APPLICATION}`;
+    bar.on("GET storage/list", {
+      body: {
+        list: [
+          { type: "dir", name: "mz123456.png" },
+          { type: "file", name: "../mz123456.png" },
+          { type: "file", name: "mz123456.snd" },
+          { type: "file", name: "other.png" },
+          { type: "file", name: "mx123456.image" },
+          { type: "file", name: "my123456.png" },
+        ],
+      },
+    });
+
+    await sendAnimation(bar.api(), { file }, 0);
+    const [{ path }] = lastJson().elements;
+    expect(path).not.toBe("my123456.png");
+    expect(bar.calls()).toEqual([
+      `GET storage/list?path=${encodeURIComponent(directory)}`,
+      `POST assets/upload?application_name=${APPLICATION}&file=${path}`,
+      `DELETE display/draw?application_name=${APPLICATION}`,
+      "POST display/draw",
+      `DELETE storage/remove?path=${encodeURIComponent(`${directory}/my123456.png`)}`,
+    ]);
+  });
+
+  it("replaces a sound from a previous command without touching the display", async () => {
     const file = join(folder, "tone.snd");
     await writeFile(file, Buffer.from([1, 2, 3, 4]));
     await playSound(bar.api(), { file });
-    const upload = bar.requests.find(
-      (request) => request.path.startsWith("assets/upload") && request.method === "POST",
-    );
-    expect(upload?.body).toEqual(Buffer.from([1, 2, 3, 4]));
-    expect(upload?.path).toContain(`file=${lastJson().path}`);
-    expect(bar.calls().findIndex((call) => call.startsWith("DELETE assets"))).toBeLessThan(
-      bar.calls().findIndex((call) => call.startsWith("POST assets")),
-    );
-    expect(bar.calls().some((call) => call.startsWith("DELETE display"))).toBe(false);
+    const first = lastJson().path;
+    const owner = `${APPLICATION}_sound`;
+    const directory = `/ext/user_assets/${owner}`;
+    bar.on("GET storage/list", { body: { list: [{ type: "file", name: first }] } });
+    bar.requests.length = 0;
+    await playSound(bar.api(), { file });
+    const second = lastJson().path;
+    expect(second).not.toBe(first);
+    expect(bar.requests[1].body).toEqual(Buffer.from([1, 2, 3, 4]));
+    expect(bar.calls()).toEqual([
+      `GET storage/list?path=${encodeURIComponent(directory)}`,
+      `POST assets/upload?application_name=${owner}&file=${second}`,
+      "DELETE audio/play",
+      "POST audio/play",
+      `DELETE storage/remove?path=${encodeURIComponent(`${directory}/${first}`)}`,
+    ]);
   });
 
   it("reports when there is nothing to stop or clear, and when another app blocks the clear", async () => {
